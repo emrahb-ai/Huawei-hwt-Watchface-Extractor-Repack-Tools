@@ -1,6 +1,6 @@
 # Huawei HWT Watchface Tools
 
-Python utilities to extract and repack Huawei `.hwt` watchface archives using Windows drag-and-drop.
+Python utilities to extract, repack and experimentally prepare source-containing Huawei `.hwt` watchface archives for Theme Studio using Windows drag-and-drop.
 
 ## Windows standalone app (EXE)
 
@@ -18,6 +18,57 @@ The Windows GUI offers **Extract HWT** and **Repack folder** in one executable. 
 - Drag the extracted folder onto `repack.py`: builds `com.huawei.watchface_repack` and `<original>_repack.hwt`.
 - Preserves unknown image records and unmodified image data.
 - Supports edits to extracted preview files and `description.xml`.
+
+## Experimental Theme Studio source converter (v1.0)
+
+[Python converter](HWT_ThemeStudio_Converter.py) · [Windows drag-and-drop launcher](HWT_Drag_Drop.bat)
+
+Repackages source-containing Huawei HWT archives for experimental import into Huawei Theme Studio. This is separate from the existing binary image extractor/repacker and is not included in the standalone EXE.
+
+### Supported input
+
+- Outer ZIP containing `description.xml`, `preview/cover.jpg` and a nested ZIP named `com.huawei.watchface`.
+- Inner ZIP containing `watchface/watch_face_config.xml`, `watchface/watch_face_info.xml` and `watchface/res/` assets.
+- Already compiled-only, encrypted or unsupported packages are not reconstructed into editable projects.
+
+### Windows usage
+
+1. Download the repository (Code → Download ZIP) and extract it. Keep both converter files together.
+2. Install Python 3.9+ if needed. The converter uses only the standard library; Pillow is not needed for this tool.
+3. Drag one or more `.hwt` files onto `HWT_Drag_Drop.bat`.
+4. Try importing the generated HWT variants using Theme Studio's Import command.
+
+Command-line alternative:
+
+```powershell
+py HWT_ThemeStudio_Converter.py "C:\path\My Watchface.hwt"
+py HWT_ThemeStudio_Converter.py --mode source "C:\path\My Watchface.hwt"
+```
+
+| Output | Purpose |
+| --- | --- |
+| `<name>_ThemeStudio.hwt` | Repacked archive retaining the compiled BIN and source resources. |
+| `<name>_ThemeStudio_Source.hwt` | Source-only variant removing the known `watchface.bin` payload. |
+| `<name>_ThemeStudio_Report.json` | Archive validation, SHA-256 hashes, resource counts, missing-project-metadata warnings and output details. |
+
+Default `--mode both` produces both variants when a known BIN is present, otherwise only the full variant. `--mode full` and `--mode source` select a single variant. Outputs are created beside the input, with numbered names if necessary; originals are never overwritten. The report contains local file paths; redact them before sharing.
+
+### Validation and limitations
+
+- Both ZIP levels are read with CRC validation, and retained inner resources and outer files (apart from the repacked nested archive itself) are compared byte-for-byte after packaging.
+- XML, PNG assets, previews, layout coordinates and existing AOD resources are retained without editing. Image-reference checks are heuristic, not full Theme Studio schema validation.
+- Structural conversion was tested on a 466 × 466 source-containing HWT with 219 PNG resources and 105 XML layers. Both output variants passed package checks.
+- **Actual import into Theme Studio 11.0.20.310 is not yet verified.** Missing `.design`, `model.json` or `.projectInfo` metadata is not generated. Repackaging does not guarantee an editable project, device installation or signature validity.
+- Use only watchfaces you own or have permission to modify. No proprietary sample watchfaces are distributed.
+
+### Türkçe — Theme Studio dönüştürücü (deneysel)
+
+1. Depoyu ZIP olarak indirin ve çıkarın. Python betiği ile BAT dosyası aynı klasörde bulunmalıdır.
+2. Python 3.9 veya üzerini yükleyin. Bu araç için ek kütüphane gerekmez.
+3. Bir veya birden fazla `.hwt` dosyasını `HWT_Drag_Drop.bat` üzerine sürükleyip bırakın.
+4. Orijinal dosyanın yanında oluşan `_ThemeStudio.hwt` (BIN korunur) ve varsa `_ThemeStudio_Source.hwt` (BIN çıkarılır) dosyalarını Theme Studio üzerinden import etmeyi deneyin.
+
+JSON raporunda kaynak sayısı, SHA-256 değerleri, doğrulama sonuçları ve eksik proje bilgileri yer alır. Orijinal HWT değiştirilmez. Yalnızca kaynak XML ve görselleri bulunan desteklenen ZIP yapıları işlenir. **Theme Studio 11.0.20.310 gerçek import testi henüz yapılmamıştır.** Eksik proje metadatası oluşturulmaz; import veya saat üzerinde kurulum garantisi verilmez.
 
 ## Requirements
 Python 3.9+ and Pillow:
